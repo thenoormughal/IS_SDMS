@@ -1,0 +1,37 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secret configuration
+.env
+.env.*
+!.env.example
+
+# Cryptographic keys
+*.key
+*.pem
+
+# Confidential documents
+encrypted_storage/*
+!encrypted_storage/.gitkeep
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+backups/
+
+# Audit checkpoints and sessions
+*.log
+flask_session/
+instance/
+
+# IDE and operating system
+.vscode/
+.DS_Store
+Thumbs.db
