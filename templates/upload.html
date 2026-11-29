@@ -1,0 +1,132 @@
+
+{% extends "base.html" %}
+
+{% block title %}Upload Document | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="workspace-page">
+
+    <a class="back-link"
+       href="{{ url_for('dashboard') }}">
+        &larr; Back to dashboard
+    </a>
+
+    <span class="eyebrow">SECURE FILE STORAGE</span>
+
+    <h1>Upload Document</h1>
+
+    <p class="muted">
+        Protect your document with authenticated encryption.
+    </p>
+
+    <div class="upload-layout">
+
+        <div class="dashboard-panel">
+
+            <h2>Select a document</h2>
+
+            <form method="POST"
+                  action="{{ url_for('upload') }}"
+                  enctype="multipart/form-data">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="upload-zone">
+
+                    <div class="document-icon">UP</div>
+
+                    <h3>Choose your file</h3>
+
+                    <p class="muted">
+                        Maximum file size: 10 MB
+                    </p>
+
+                    <input type="file"
+                           id="document"
+                           name="document"
+                           accept=".pdf,.docx,.xlsx,.txt,.png,.jpg,.jpeg"
+                           required>
+
+                    <p class="muted">
+                        PDF, DOCX, XLSX, TXT, PNG and JPG
+                    </p>
+
+                </div>
+
+                <button type="submit">
+                    Encrypt &amp; Upload
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="dashboard-panel">
+
+            <h2>How your file is protected</h2>
+
+            <div class="security-step">
+
+                <span class="step-number">01</span>
+
+                <div>
+                    <strong>File Validation</strong>
+                    <p>File type and size are verified.</p>
+                </div>
+
+            </div>
+
+            <div class="security-step">
+
+                <span class="step-number">02</span>
+
+                <div>
+                    <strong>Unique Encryption Key</strong>
+                    <p>A random 256-bit key is generated.</p>
+                </div>
+
+            </div>
+
+            <div class="security-step">
+
+                <span class="step-number">03</span>
+
+                <div>
+                    <strong>AES-256-GCM Encryption</strong>
+                    <p>Your document is encrypted before persistent storage.</p>
+                </div>
+
+            </div>
+
+            <div class="security-step">
+
+                <span class="step-number">04</span>
+
+                <div>
+                    <strong>Integrity Protection</strong>
+                    <p>SHA-256 and GCM detect ciphertext modification.</p>
+                </div>
+
+            </div>
+
+            <div class="security-step">
+
+                <span class="step-number">05</span>
+
+                <div>
+                    <strong>Restricted Access</strong>
+                    <p>Only authorized users can retrieve your document.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

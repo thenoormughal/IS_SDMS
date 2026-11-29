@@ -1,4 +1,6 @@
 
+import io
+
 from flask import (
     Flask,
     render_template,
@@ -7,7 +9,9 @@ from flask import (
     request,
     flash,
     session,
-    g
+    g,
+    send_file,
+    abort
 )
 
 from flask_wtf.csrf import CSRFProtect
@@ -24,9 +28,22 @@ from services.auth import (
     destroy_session
 )
 
+from services.documents import (
+    upload_document,
+    list_documents,
+    download_document,
+    delete_document,
+    DocumentAccessError,
+    DocumentIntegrityError
+)
+
 
 app = Flask(__name__)
 app.config.from_object(Config)
+
+# Allow multipart overhead while enforcing a
+# strict 10 MiB file limit in validate_file.
+app.config["MAX_CONTENT_LENGTH"] = 11 * 1024 * 1024
 
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
     hours=Config.SESSION_HOURS
@@ -45,6 +62,7 @@ def load_current_user():
     token = session.get("session_token")
 
     if token:
+
         g.user = get_session_user(token)
 
         if not g.user:
@@ -121,6 +139,7 @@ def register():
         )
 
         if error:
+
             flash(error, "error")
             return render_template("register.html")
 
@@ -131,6 +150,7 @@ def register():
         )
 
         if success:
+
             flash(message, "success")
             return redirect(url_for("login"))
 
@@ -153,6 +173,7 @@ def login():
         user = authenticate_user(email, password)
 
         if not user:
+
             flash("Invalid email or password.", "error")
             return render_template("login.html")
 
@@ -173,10 +194,151 @@ def login():
 @login_required
 def dashboard():
 
+    documents = list_documents(g.user["id"])
+
+    owned = [
+        d for d in documents
+        if d["access_role"] == "owner"
+    ]
+
+    shared = [
+        d for d in documents
+        if d["access_role"] != "owner"
+    ]
+
     return render_template(
         "dashboard.html",
-        user=g.user
+        user=g.user,
+        documents=documents[:5],
+        owned_count=len(owned),
+        shared_count=len(shared)
     )
+
+
+@app.route("/documents")
+@login_required
+def documents():
+
+    all_documents = list_documents(g.user["id"])
+
+    scope = request.args.get("scope", "all")
+
+    if scope == "owned":
+
+        all_documents = [
+            d for d in all_documents
+            if d["access_role"] == "owner"
+        ]
+
+    elif scope == "shared":
+
+        all_documents = [
+            d for d in all_documents
+            if d["access_role"] != "owner"
+        ]
+
+    return render_template(
+        "documents.html",
+        user=g.user,
+        documents=all_documents,
+        scope=scope
+    )
+
+
+@app.route("/documents/upload", methods=["GET", "POST"])
+@login_required
+def upload():
+
+    if request.method == "POST":
+
+        try:
+
+            upload_document(
+                request.files.get("document"),
+                g.user["id"]
+            )
+
+            flash(
+                "Document encrypted and uploaded successfully.",
+                "success"
+            )
+
+            return redirect(url_for("documents"))
+
+        except ValueError as error:
+
+            flash(str(error), "error")
+
+        except Exception:
+
+            app.logger.exception("Document upload failed.")
+            flash("Document upload failed.", "error")
+
+    return render_template("upload.html", user=g.user)
+
+
+@app.route("/documents/<uuid:document_id>/download")
+@login_required
+def download(document_id):
+
+    try:
+
+        data, filename, mime_type = download_document(
+            str(document_id),
+            g.user["id"]
+        )
+
+        return send_file(
+            io.BytesIO(data),
+            mimetype=mime_type,
+            as_attachment=True,
+            download_name=filename,
+            max_age=0
+        )
+
+    except DocumentAccessError:
+
+        abort(404)
+
+    except DocumentIntegrityError:
+
+        app.logger.warning(
+            "Document integrity failure: %s",
+            document_id
+        )
+
+        abort(409, description="Document integrity verification failed.")
+
+
+@app.route("/documents/<uuid:document_id>/delete", methods=["POST"])
+@login_required
+def delete(document_id):
+
+    try:
+
+        delete_document(
+            str(document_id),
+            g.user["id"]
+        )
+
+        flash("Document deleted successfully.", "success")
+
+    except DocumentAccessError:
+
+        abort(404)
+
+    except Exception:
+
+        app.logger.exception("Document deletion failed.")
+        flash("Document deletion could not be completed.", "error")
+
+    return redirect(url_for("documents"))
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+
+    return "Upload exceeds the permitted request size.", 413
 
 
 @app.route("/logout", methods=["POST"])

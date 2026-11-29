@@ -1,0 +1,183 @@
+
+{% extends "base.html" %}
+
+{% block title %}Documents | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="workspace-page">
+
+    <a class="back-link"
+       href="{{ url_for('dashboard') }}">
+        &larr; Back to dashboard
+    </a>
+
+    <div class="page-heading">
+
+        <div>
+
+            <span class="eyebrow">DOCUMENT MANAGEMENT</span>
+
+            <h1>Documents</h1>
+
+            <p class="muted">
+                Access your encrypted and authorized documents.
+            </p>
+
+        </div>
+
+        <a class="primary-link"
+           href="{{ url_for('upload') }}">
+            + Upload Document
+        </a>
+
+    </div>
+
+    <div class="document-tabs">
+
+        <a class="{{ 'selected' if scope == 'all' else '' }}"
+           href="{{ url_for('documents', scope='all') }}">
+            All Documents
+        </a>
+
+        <a class="{{ 'selected' if scope == 'owned' else '' }}"
+           href="{{ url_for('documents', scope='owned') }}">
+            My Documents
+        </a>
+
+        <a class="{{ 'selected' if scope == 'shared' else '' }}"
+           href="{{ url_for('documents', scope='shared') }}">
+            Shared With Me
+        </a>
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        {% if documents %}
+
+        <div class="table-wrapper">
+
+            <table class="document-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Document Name</th>
+                        <th>Owner</th>
+                        <th>Access Role</th>
+                        <th>Size</th>
+                        <th>Version</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                {% for document in documents %}
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ document.original_filename }}
+                            </strong>
+                        </td>
+
+                        <td>{{ document.owner_name }}</td>
+
+                        <td>
+                            <span class="role-badge">
+                                {{ document.access_role | title }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ "%.2f" | format(document.file_size / 1024) }} KB
+                        </td>
+
+                        <td>V{{ document.version }}</td>
+
+                        <td>
+                            <span class="encrypted-badge">
+                                Encrypted
+                            </span>
+                        </td>
+
+                        <td>
+
+                            <div class="document-actions">
+
+                                <a class="action-link"
+                                   href="{{ url_for('download', document_id=document.id) }}">
+                                    Download
+                                </a>
+
+                                {% if document.access_role == "owner" %}
+
+                                <details class="delete-confirm">
+
+                                    <summary>Delete</summary>
+
+                                    <p>Permanently delete this document?</p>
+
+                                    <form method="POST"
+                                          action="{{ url_for('delete', document_id=document.id) }}">
+
+                                        <input type="hidden"
+                                               name="csrf_token"
+                                               value="{{ csrf_token() }}">
+
+                                        <button type="submit"
+                                                class="danger-button">
+                                            Confirm Delete
+                                        </button>
+
+                                    </form>
+
+                                </details>
+
+                                {% endif %}
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <div class="document-icon">SD</div>
+
+            <h3>No documents found</h3>
+
+            <p class="muted">
+                There are no documents in this section.
+            </p>
+
+            <a class="primary-link"
+               href="{{ url_for('upload') }}">
+                Upload Document
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

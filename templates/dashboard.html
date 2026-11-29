@@ -16,21 +16,31 @@
             Overview
         </a>
 
-        <span class="nav-disabled">My Documents</span>
-        <span class="nav-disabled">Shared With Me</span>
-        <span class="nav-disabled">Upload Document</span>
+        <a href="{{ url_for('documents', scope='owned') }}">
+            My Documents
+        </a>
+
+        <a href="{{ url_for('documents', scope='shared') }}">
+            Shared With Me
+        </a>
+
+        <a href="{{ url_for('upload') }}">
+            Upload Document
+        </a>
+
         <span class="nav-disabled">Activity Logs</span>
 
         <div class="sidebar-heading">ACCOUNT</div>
 
         <div class="profile-info">
+
             <strong>{{ user.username }}</strong>
             <small>{{ user.email }}</small>
             <small>Role: {{ user.system_role | title }}</small>
+
         </div>
 
-        <form method="POST"
-              action="{{ url_for('logout') }}">
+        <form method="POST" action="{{ url_for('logout') }}">
 
             <input type="hidden"
                    name="csrf_token"
@@ -48,24 +58,37 @@
 
         <span class="eyebrow">YOUR SECURE WORKSPACE</span>
 
-        <h1>Welcome, {{ user.username }}</h1>
+        <div class="page-heading">
 
-        <p class="muted">
-            Manage your documents and access permissions.
-        </p>
+            <div>
+
+                <h1>Welcome, {{ user.username }}</h1>
+
+                <p class="muted">
+                    Manage your confidential documents securely.
+                </p>
+
+            </div>
+
+            <a class="primary-link"
+               href="{{ url_for('upload') }}">
+                + Upload Document
+            </a>
+
+        </div>
 
         <div class="stats-grid">
 
             <div class="stat-card">
                 <small>My Documents</small>
-                <h2>—</h2>
-                <p>Module pending</p>
+                <h2>{{ owned_count }}</h2>
+                <p>Encrypted documents</p>
             </div>
 
             <div class="stat-card">
                 <small>Shared With Me</small>
-                <h2>—</h2>
-                <p>Module pending</p>
+                <h2>{{ shared_count }}</h2>
+                <p>Authorized documents</p>
             </div>
 
             <div class="stat-card">
@@ -84,30 +107,97 @@
 
         <div class="dashboard-panel">
 
-            <h2>My Documents</h2>
+            <div class="page-heading">
+
+                <h2>Recent Documents</h2>
+
+                <a href="{{ url_for('documents') }}">
+                    View all
+                </a>
+
+            </div>
+
+            {% if documents %}
+
+            <div class="table-wrapper">
+
+                <table class="document-table">
+
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Access</th>
+                            <th>Size</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    {% for document in documents %}
+
+                        <tr>
+
+                            <td>{{ document.original_filename }}</td>
+
+                            <td>
+                                <span class="role-badge">
+                                    {{ document.access_role | title }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ "%.2f" | format(document.file_size / 1024) }} KB
+                            </td>
+
+                            <td>
+                                <a class="action-link"
+                                   href="{{ url_for('download', document_id=document.id) }}">
+                                    Download
+                                </a>
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
 
             <div class="empty-state">
 
                 <div class="document-icon">SD</div>
 
-                <h3>Your document workspace</h3>
+                <h3>No documents yet</h3>
 
                 <p class="muted">
-                    Document upload and encryption will
-                    be enabled in the next development phase.
+                    Upload your first confidential document.
                 </p>
 
-                <button type="button" disabled>
+                <a class="primary-link"
+                   href="{{ url_for('upload') }}">
                     Upload Document
-                </button>
+                </a>
 
             </div>
+
+            {% endif %}
 
         </div>
 
         <div class="dashboard-panel">
 
-            <h2>Account Security</h2>
+            <h2>Security Overview</h2>
+
+            <div class="security-row">
+                <span>Document Encryption</span>
+                <strong>AES-256-GCM</strong>
+            </div>
 
             <div class="security-row">
                 <span>Password Hashing</span>
@@ -122,6 +212,11 @@
             <div class="security-row">
                 <span>CSRF Protection</span>
                 <strong>Enabled</strong>
+            </div>
+
+            <div class="security-row">
+                <span>Document Integrity</span>
+                <strong>SHA-256 + GCM</strong>
             </div>
 
         </div>
