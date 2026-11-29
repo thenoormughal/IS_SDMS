@@ -1,0 +1,133 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-layout">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-heading">WORKSPACE</div>
+
+        <a class="nav-active"
+           href="{{ url_for('dashboard') }}">
+            Overview
+        </a>
+
+        <span class="nav-disabled">My Documents</span>
+        <span class="nav-disabled">Shared With Me</span>
+        <span class="nav-disabled">Upload Document</span>
+        <span class="nav-disabled">Activity Logs</span>
+
+        <div class="sidebar-heading">ACCOUNT</div>
+
+        <div class="profile-info">
+            <strong>{{ user.username }}</strong>
+            <small>{{ user.email }}</small>
+            <small>Role: {{ user.system_role | title }}</small>
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('logout') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit" class="logout-button">
+                Sign out
+            </button>
+
+        </form>
+
+    </aside>
+
+    <div class="dashboard-main">
+
+        <span class="eyebrow">YOUR SECURE WORKSPACE</span>
+
+        <h1>Welcome, {{ user.username }}</h1>
+
+        <p class="muted">
+            Manage your documents and access permissions.
+        </p>
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <small>My Documents</small>
+                <h2>—</h2>
+                <p>Module pending</p>
+            </div>
+
+            <div class="stat-card">
+                <small>Shared With Me</small>
+                <h2>—</h2>
+                <p>Module pending</p>
+            </div>
+
+            <div class="stat-card">
+                <small>Account Role</small>
+                <h2>{{ user.system_role | title }}</h2>
+                <p>Authenticated account</p>
+            </div>
+
+            <div class="stat-card">
+                <small>Session Status</small>
+                <h2 class="status-active">Active</h2>
+                <p>Server-validated session</p>
+            </div>
+
+        </div>
+
+        <div class="dashboard-panel">
+
+            <h2>My Documents</h2>
+
+            <div class="empty-state">
+
+                <div class="document-icon">SD</div>
+
+                <h3>Your document workspace</h3>
+
+                <p class="muted">
+                    Document upload and encryption will
+                    be enabled in the next development phase.
+                </p>
+
+                <button type="button" disabled>
+                    Upload Document
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="dashboard-panel">
+
+            <h2>Account Security</h2>
+
+            <div class="security-row">
+                <span>Password Hashing</span>
+                <strong>bcrypt</strong>
+            </div>
+
+            <div class="security-row">
+                <span>Session Management</span>
+                <strong>Server-side</strong>
+            </div>
+
+            <div class="security-row">
+                <span>CSRF Protection</span>
+                <strong>Enabled</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

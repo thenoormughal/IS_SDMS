@@ -18,9 +18,17 @@
             control permissions and securely collaborate.
         </p>
 
-        <div class="feature">Secure Password Hashing</div>
-        <div class="feature">Protected Document Storage</div>
-        <div class="feature">Controlled Document Sharing</div>
+        <div class="feature">
+            Secure Password Hashing
+        </div>
+
+        <div class="feature">
+            Protected Document Storage
+        </div>
+
+        <div class="feature">
+            Controlled Document Sharing
+        </div>
 
     </div>
 
@@ -30,38 +38,72 @@
 
         <h2>Create account</h2>
 
-        <p class="muted">Register your SDMS account.</p>
+        <p class="muted">
+            Register your SDMS account.
+        </p>
 
-        <form>
+        <form method="POST" action="{{ url_for('register') }}">
 
-            <input type="hidden" name="csrf_token"
+            <input type="hidden"
+                   name="csrf_token"
                    value="{{ csrf_token() }}">
 
-            <label>Username</label>
+            <label for="username">Username</label>
+
             <input type="text"
+                   id="username"
                    name="username"
+                   placeholder="Choose a username"
                    autocomplete="username"
+                   minlength="3"
+                   maxlength="50"
+                   pattern="[A-Za-z0-9_]{3,50}"
+                   title="Use letters, numbers or underscores"
+                   value="{{ request.form.get('username', '') }}"
                    required>
 
-            <label>Email address</label>
+            <label for="email">Email address</label>
+
             <input type="email"
+                   id="email"
                    name="email"
+                   placeholder="Enter your email address"
                    autocomplete="email"
+                   maxlength="255"
+                   value="{{ request.form.get('email', '') }}"
                    required>
 
-            <label>Password</label>
+            <label for="password">Password</label>
+
             <input type="password"
+                   id="password"
                    name="password"
+                   placeholder="Create a strong password"
                    autocomplete="new-password"
+                   minlength="12"
+                   maxlength="72"
                    required>
 
-            <label>Confirm password</label>
+            <p class="muted">
+                Your password must contain at least 12 characters,
+                including an uppercase letter, a lowercase letter,
+                a number and a special character.
+            </p>
+
+            <label for="confirm_password">
+                Confirm password
+            </label>
+
             <input type="password"
+                   id="confirm_password"
                    name="confirm_password"
+                   placeholder="Re-enter your password"
                    autocomplete="new-password"
+                   minlength="12"
+                   maxlength="72"
                    required>
 
-            <button type="button" disabled>
+            <button type="submit">
                 Create account
             </button>
 
@@ -69,7 +111,15 @@
 
         <p class="auth-link">
             Already registered?
-            <a href="{{ url_for('login') }}">Sign in</a>
+
+            <a href="{{ url_for('login') }}">
+                Sign in
+            </a>
+        </p>
+
+        <p class="muted">
+            All new accounts are registered with standard user
+            privileges. Administrative access is restricted.
         </p>
 
     </div>

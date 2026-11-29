@@ -9,7 +9,9 @@
 
     <div class="auth-intro">
 
-        <span class="eyebrow">SECURE DIGITAL WORKSPACE</span>
+        <span class="eyebrow">
+            SECURE DIGITAL WORKSPACE
+        </span>
 
         <h1>Your documents.<br>Your control.</h1>
 
@@ -42,42 +44,49 @@
             Sign in to your secure workspace.
         </p>
 
-        <form>
+        <form method="POST" action="{{ url_for('login') }}">
 
-            <input type="hidden" name="csrf_token"
+            <input type="hidden"
+                   name="csrf_token"
                    value="{{ csrf_token() }}">
 
-            <label>Email address</label>
+            <label for="email">Email address</label>
 
             <input type="email"
+                   id="email"
                    name="email"
                    placeholder="Enter your email"
                    autocomplete="email"
+                   maxlength="255"
+                   value="{{ request.form.get('email', '') }}"
                    required>
 
-            <label>Password</label>
+            <label for="password">Password</label>
 
             <input type="password"
+                   id="password"
                    name="password"
                    placeholder="Enter your password"
                    autocomplete="current-password"
                    required>
 
-            <button type="button" disabled>
+            <button type="submit">
                 Sign in
             </button>
 
         </form>
 
-        <p class="muted">
-            Authentication will be enabled in the next phase.
-        </p>
-
         <p class="auth-link">
             Don't have an account?
+
             <a href="{{ url_for('register') }}">
                 Create account
             </a>
+        </p>
+
+        <p class="muted">
+            Your account is protected using secure password
+            hashing and server-validated sessions.
         </p>
 
     </div>
