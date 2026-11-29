@@ -1,0 +1,79 @@
+
+{% extends "base.html" %}
+
+{% block title %}Register | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="auth-layout">
+
+    <div class="auth-intro">
+
+        <span class="eyebrow">GET STARTED</span>
+
+        <h1>Build your<br>secure workspace.</h1>
+
+        <p>
+            Create an account to manage documents,
+            control permissions and securely collaborate.
+        </p>
+
+        <div class="feature">Secure Password Hashing</div>
+        <div class="feature">Protected Document Storage</div>
+        <div class="feature">Controlled Document Sharing</div>
+
+    </div>
+
+    <div class="auth-card">
+
+        <span class="eyebrow">NEW ACCOUNT</span>
+
+        <h2>Create account</h2>
+
+        <p class="muted">Register your SDMS account.</p>
+
+        <form>
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>Username</label>
+            <input type="text"
+                   name="username"
+                   autocomplete="username"
+                   required>
+
+            <label>Email address</label>
+            <input type="email"
+                   name="email"
+                   autocomplete="email"
+                   required>
+
+            <label>Password</label>
+            <input type="password"
+                   name="password"
+                   autocomplete="new-password"
+                   required>
+
+            <label>Confirm password</label>
+            <input type="password"
+                   name="confirm_password"
+                   autocomplete="new-password"
+                   required>
+
+            <button type="button" disabled>
+                Create account
+            </button>
+
+        </form>
+
+        <p class="auth-link">
+            Already registered?
+            <a href="{{ url_for('login') }}">Sign in</a>
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

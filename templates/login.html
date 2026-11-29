@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+
+{% block title %}Login | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="auth-layout">
+
+    <div class="auth-intro">
+
+        <span class="eyebrow">SECURE DIGITAL WORKSPACE</span>
+
+        <h1>Your documents.<br>Your control.</h1>
+
+        <p>
+            A security-focused platform designed to protect
+            confidential documents and manage authorized access.
+        </p>
+
+        <div class="feature">
+            AES-256-GCM Encryption
+        </div>
+
+        <div class="feature">
+            Role-Based Access Control
+        </div>
+
+        <div class="feature">
+            Tamper-Evident Audit Logging
+        </div>
+
+    </div>
+
+    <div class="auth-card">
+
+        <span class="eyebrow">ACCOUNT ACCESS</span>
+
+        <h2>Welcome back</h2>
+
+        <p class="muted">
+            Sign in to your secure workspace.
+        </p>
+
+        <form>
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <label>Email address</label>
+
+            <input type="email"
+                   name="email"
+                   placeholder="Enter your email"
+                   autocomplete="email"
+                   required>
+
+            <label>Password</label>
+
+            <input type="password"
+                   name="password"
+                   placeholder="Enter your password"
+                   autocomplete="current-password"
+                   required>
+
+            <button type="button" disabled>
+                Sign in
+            </button>
+
+        </form>
+
+        <p class="muted">
+            Authentication will be enabled in the next phase.
+        </p>
+
+        <p class="auth-link">
+            Don't have an account?
+            <a href="{{ url_for('register') }}">
+                Create account
+            </a>
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}
