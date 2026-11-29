@@ -1,0 +1,99 @@
+
+{% extends "base.html" %}
+
+{% block title %}Update Document | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="workspace-page">
+
+    <a class="back-link"
+       href="{{ url_for('documents') }}">
+        &larr; Back to documents
+    </a>
+
+    <span class="eyebrow">DOCUMENT VERSIONING</span>
+
+    <h1>Update Document</h1>
+
+    <p class="muted">
+        Replace the current document with an updated version.
+    </p>
+
+    <div class="upload-layout">
+
+        <div class="dashboard-panel">
+
+            <h2>Upload new version</h2>
+
+            <form method="POST"
+                  enctype="multipart/form-data"
+                  action="{{ url_for('update', document_id=document_id) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="upload-zone">
+
+                    <div class="document-icon">V+</div>
+
+                    <h3>Select updated document</h3>
+
+                    <input type="file"
+                           name="document"
+                           accept=".pdf,.docx,.xlsx,.txt,.png,.jpg,.jpeg"
+                           required>
+
+                    <p class="muted">
+                        Maximum file size: 10 MB
+                    </p>
+
+                </div>
+
+                <button type="submit">
+                    Encrypt &amp; Update
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="dashboard-panel">
+
+            <h2>Secure version update</h2>
+
+            <div class="security-step">
+                <div>
+                    <strong>Fresh encryption</strong>
+                    <p>
+                        A new encryption key and nonce are generated.
+                    </p>
+                </div>
+            </div>
+
+            <div class="security-step">
+                <div>
+                    <strong>Version increment</strong>
+                    <p>
+                        The document version number increases automatically.
+                    </p>
+                </div>
+            </div>
+
+            <div class="security-step">
+                <div>
+                    <strong>Permissions preserved</strong>
+                    <p>
+                        Existing ownership and access roles remain unchanged.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

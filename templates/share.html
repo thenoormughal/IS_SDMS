@@ -1,0 +1,195 @@
+
+{% extends "base.html" %}
+
+{% block title %}Share Document | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="workspace-page">
+
+    <a class="back-link"
+       href="{{ url_for('documents') }}">
+        &larr; Back to documents
+    </a>
+
+    <span class="eyebrow">ACCESS MANAGEMENT</span>
+
+    <h1>Share Document</h1>
+
+    <p class="muted">
+        {{ document.original_filename }}
+    </p>
+
+    <div class="upload-layout">
+
+        <div class="dashboard-panel">
+
+            <h2>Grant document access</h2>
+
+            <form method="POST"
+                  action="{{ url_for('share', document_id=document.id) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <label for="email">Recipient email</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter registered user email"
+                       maxlength="255"
+                       required>
+
+                <label for="role">Permission role</label>
+
+                <select id="role" name="role" required>
+
+                    <option value="viewer">
+                        Viewer — View and download
+                    </option>
+
+                    <option value="editor">
+                        Editor — View, download and update
+                    </option>
+
+                </select>
+
+                <button type="submit">
+                    Grant Access
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="dashboard-panel">
+
+            <h2>Permission guidelines</h2>
+
+            <div class="security-step">
+
+                <div>
+                    <strong>Viewer</strong>
+                    <p>
+                        Can view and download the document.
+                        Cannot modify or share it.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="security-step">
+
+                <div>
+                    <strong>Editor</strong>
+                    <p>
+                        Can download and update the document.
+                        Cannot delete or share it.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="security-step">
+
+                <div>
+                    <strong>Owner</strong>
+                    <p>
+                        Retains full control over the document
+                        and its permissions.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        <h2>People with access</h2>
+
+        {% if shared_users %}
+
+        <div class="table-wrapper">
+
+            <table class="document-table">
+
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Permission</th>
+                        <th>Granted At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for person in shared_users %}
+
+                    <tr>
+
+                        <td>{{ person.username }}</td>
+
+                        <td>{{ person.email }}</td>
+
+                        <td>
+                            <span class="role-badge">
+                                {{ person.permission_role | title }}
+                            </span>
+                        </td>
+
+                        <td>{{ person.granted_at }}</td>
+
+                        <td>
+
+                            <form method="POST"
+                                  action="{{ url_for('revoke', document_id=document.id, recipient_id=person.user_id) }}">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <button type="submit"
+                                        class="danger-button">
+                                    Revoke Access
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <h3>This document is private</h3>
+
+            <p class="muted">
+                No other users have been granted access.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

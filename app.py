@@ -13,6 +13,15 @@ from flask import (
     send_file,
     abort
 )
+from services.sharing import (
+    share_document,
+    get_shared_users,
+    revoke_access
+)
+
+from services.documents import update_document
+from services.permissions import has_permission
+from database.connection import get_db_connection
 
 from flask_wtf.csrf import CSRFProtect
 from functools import wraps
@@ -352,6 +361,155 @@ def logout():
 
     return redirect(url_for("login"))
 
+
+@app.route(
+    "/documents/<uuid:document_id>/share",
+    methods=["GET", "POST"]
+)
+@login_required
+def share(document_id):
+
+    document_id = str(document_id)
+
+    try:
+
+        if request.method == "POST":
+
+            email = request.form.get("email", "")
+            role = request.form.get("role", "")
+
+            try:
+
+                username = share_document(
+                    document_id,
+                    g.user["id"],
+                    email,
+                    role
+                )
+
+                flash(
+                    f"Access granted to {username}.",
+                    "success"
+                )
+
+                return redirect(
+                    url_for("share", document_id=document_id)
+                )
+
+            except ValueError as error:
+
+                flash(str(error), "error")
+
+        document, shared_users = get_shared_users(
+            document_id,
+            g.user["id"]
+        )
+
+        return render_template(
+            "share.html",
+            document=document,
+            shared_users=shared_users,
+            user=g.user
+        )
+
+    except DocumentAccessError:
+
+        abort(404)
+
+
+@app.route(
+    "/documents/<uuid:document_id>/revoke/<int:recipient_id>",
+    methods=["POST"]
+)
+@login_required
+def revoke(document_id, recipient_id):
+
+    try:
+
+        removed = revoke_access(
+            str(document_id),
+            g.user["id"],
+            recipient_id
+        )
+
+        if removed:
+
+            flash(
+                "Document access revoked successfully.",
+                "success"
+            )
+
+        else:
+
+            flash("No matching permission found.", "error")
+
+    except DocumentAccessError:
+
+        abort(404)
+
+    return redirect(
+        url_for("share", document_id=document_id)
+    )
+
+
+@app.route(
+    "/documents/<uuid:document_id>/update",
+    methods=["GET", "POST"]
+)
+@login_required
+def update(document_id):
+
+    document_id = str(document_id)
+
+    connection = get_db_connection()
+
+    try:
+
+        with connection.cursor() as cursor:
+
+            allowed = has_permission(
+                cursor,
+                document_id,
+                g.user["id"],
+                "update"
+            )
+
+    finally:
+        connection.close()
+
+    if not allowed:
+        abort(404)
+
+    if request.method == "POST":
+
+        try:
+
+            version = update_document(
+                document_id,
+                g.user["id"],
+                request.files.get("document")
+            )
+
+            flash(
+                f"Document updated to version {version}.",
+                "success"
+            )
+
+            return redirect(url_for("documents"))
+
+        except DocumentAccessError:
+
+            abort(404)
+
+        except ValueError as error:
+
+            flash(str(error), "error")
+
+    return render_template(
+        "update_document.html",
+        document_id=document_id,
+        user=g.user
+    )
 
 if __name__ == "__main__":
 

@@ -355,3 +355,102 @@ def delete_document(document_id, user_id):
 
     finally:
         connection.close()
+
+def update_document(document_id, user_id, file):
+
+    filename, mime_type, data = validate_file(file)
+
+    connection = get_db_connection()
+
+    new_path = None
+    old_path = None
+    created = False
+    committed = False
+
+    try:
+
+        with connection.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT id, owner_id, storage_name, version
+                FROM documents
+                WHERE id = %s
+                FOR UPDATE
+                """,
+                (document_id,)
+            )
+
+            document = cursor.fetchone()
+
+            if not document or not has_permission(
+                cursor, document_id, user_id, "update"
+            ):
+                raise DocumentAccessError(
+                    "Document unavailable or access denied."
+                )
+
+            encrypted = encrypt_document(data, document_id)
+
+            new_storage_name = str(uuid.uuid4()) + ".enc"
+
+            new_path = storage_path(new_storage_name)
+            old_path = storage_path(document["storage_name"])
+
+            with new_path.open("xb") as output:
+
+                created = True
+                output.write(encrypted["ciphertext"])
+
+            cursor.execute(
+                """
+                UPDATE documents
+                SET original_filename = %s,
+                    storage_name = %s,
+                    mime_type = %s,
+                    file_size = %s,
+                    wrapped_dek = %s,
+                    nonce = %s,
+                    ciphertext_hash = %s,
+                    version = version + 1
+                WHERE id = %s
+                """,
+                (
+                    filename,
+                    new_storage_name,
+                    mime_type,
+                    len(data),
+                    encrypted["wrapped_dek"],
+                    encrypted["nonce"],
+                    encrypted["ciphertext_hash"],
+                    document_id
+                )
+            )
+
+        connection.commit()
+        committed = True
+
+    except Exception:
+
+        connection.rollback()
+
+        if created and not committed:
+            new_path.unlink(missing_ok=True)
+
+        raise
+
+    finally:
+        connection.close()
+
+    if committed and old_path:
+
+        try:
+            old_path.unlink(missing_ok=True)
+        except OSError:
+            import logging
+            logging.exception(
+                "Old encrypted file cleanup failed."
+            )
+
+    return document["version"] + 1
+
