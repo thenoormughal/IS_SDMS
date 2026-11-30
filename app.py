@@ -1,4 +1,3 @@
-
 import io
 
 from flask import (
@@ -36,7 +35,8 @@ from services.documents import update_document
 from services.permissions import has_permission
 from database.connection import get_db_connection
 
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, CSRFError
+from werkzeug.exceptions import HTTPException
 from functools import wraps
 from datetime import timedelta
 from config import Config
@@ -73,7 +73,7 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
 
 app.config["SESSION_REFRESH_EACH_REQUEST"] = False
 
-csrf = CSRFProtect(app)
+csrf = CSRFProtect()
 
 
 @app.before_request
@@ -89,6 +89,9 @@ def load_current_user():
 
         if not g.user:
             session.clear()
+
+
+csrf.init_app(app)
 
 
 @app.after_request
@@ -121,6 +124,9 @@ def login_required(function):
     def decorated_function(*args, **kwargs):
 
         if not g.user:
+            record_security_event("ACCESS_DENIED", "DENIED",
+                                  target_id=(request.view_args or {}).get("document_id"),
+                                  details="Authentication required.")
             flash("Please sign in to continue.", "error")
             return redirect(url_for("login"))
 
@@ -162,6 +168,7 @@ def register():
 
         if error:
 
+            record_security_event("USER_REGISTERED", "FAILED", details="Validation rejected.")
             flash(error, "error")
             return render_template("register.html")
 
@@ -173,9 +180,11 @@ def register():
 
         if success:
 
+            record_security_event("USER_REGISTERED", "SUCCESS", details="Account created.")
             flash(message, "success")
             return redirect(url_for("login"))
 
+        record_security_event("USER_REGISTERED", "FAILED", details="Registration rejected.")
         flash(message, "error")
 
     return render_template("register.html")
@@ -196,6 +205,7 @@ def login():
 
         if not user:
 
+            record_security_event("LOGIN_FAILED", "FAILED", details="Credentials rejected.")
             flash("Invalid email or password.", "error")
             return render_template("login.html")
 
@@ -205,6 +215,8 @@ def login():
         session["session_token"] = create_session(user["id"])
         session.permanent = True
 
+        g.user = user
+        record_security_event("LOGIN_SUCCESS", "SUCCESS", target_id=user["id"])
         flash("Successfully signed in.", "success")
 
         return redirect(url_for("dashboard"))
@@ -275,11 +287,12 @@ def upload():
 
         try:
 
-            upload_document(
+            document_id = upload_document(
                 request.files.get("document"),
                 g.user["id"]
             )
 
+            record_security_event("DOCUMENT_UPLOAD", "SUCCESS", target_id=document_id)
             flash(
                 "Document encrypted and uploaded successfully.",
                 "success"
@@ -288,11 +301,14 @@ def upload():
             return redirect(url_for("documents"))
 
         except ValueError as error:
-
+            record_security_event("DOCUMENT_UPLOAD", "FAILED", details="File validation rejected.")
             flash(str(error), "error")
+        except HTTPException:
+            raise
 
         except Exception:
 
+            record_security_event("DOCUMENT_UPLOAD", "FAILED", details="Upload error.")
             app.logger.exception("Document upload failed.")
             flash("Document upload failed.", "error")
 
@@ -310,20 +326,24 @@ def download(document_id):
             g.user["id"]
         )
 
-        return send_file(
+        response = send_file(
             io.BytesIO(data),
             mimetype=mime_type,
             as_attachment=True,
             download_name=filename,
             max_age=0
         )
+        record_security_event("DOCUMENT_DOWNLOAD", "SUCCESS", target_id=document_id)
+        return response
 
     except DocumentAccessError:
 
+        record_security_event("ACCESS_DENIED", "DENIED", target_id=document_id, details=f"Endpoint: {request.endpoint}")
         abort(404)
 
     except DocumentIntegrityError:
 
+        record_security_event("INTEGRITY_FAILURE", "TAMPER_ALERT", target_id=document_id)
         app.logger.warning(
             "Document integrity failure: %s",
             document_id
@@ -343,14 +363,17 @@ def delete(document_id):
             g.user["id"]
         )
 
+        record_security_event("DOCUMENT_DELETE", "SUCCESS", target_id=document_id)
         flash("Document deleted successfully.", "success")
 
     except DocumentAccessError:
 
+        record_security_event("ACCESS_DENIED", "DENIED", target_id=document_id, details=f"Endpoint: {request.endpoint}")
         abort(404)
 
     except Exception:
 
+        record_security_event("DOCUMENT_DELETE", "FAILED", target_id=document_id)
         app.logger.exception("Document deletion failed.")
         flash("Document deletion could not be completed.", "error")
 
@@ -360,6 +383,7 @@ def delete(document_id):
 @app.errorhandler(413)
 def file_too_large(error):
 
+    record_security_event("REQUEST_TOO_LARGE", "DENIED", details="Request size limit exceeded.")
     return "Upload exceeds the permitted request size.", 413
 
 
@@ -369,6 +393,7 @@ def logout():
 
     destroy_session(session.get("session_token"))
     session.clear()
+    record_security_event("LOGOUT", "SUCCESS")
 
     flash("You have been securely signed out.", "success")
 
@@ -393,11 +418,17 @@ def share(document_id):
 
             try:
 
-                username = share_document(
+                result = share_document(
                     document_id,
                     g.user["id"],
                     email,
-                    role
+                    role,
+                    return_details=True
+                )
+                username = result["username"]
+                record_security_event(
+                    result["action"], "SUCCESS", target_id=document_id,
+                    details=f"Recipient ID: {result['recipient_id']}; previous: {result['previous_role']}; current: {role}"
                 )
 
                 flash(
@@ -410,7 +441,7 @@ def share(document_id):
                 )
 
             except ValueError as error:
-
+                record_security_event("ACCESS_GRANTED", "FAILED", target_id=document_id, details="Permission request rejected.")
                 flash(str(error), "error")
 
         document, shared_users = get_shared_users(
@@ -427,6 +458,7 @@ def share(document_id):
 
     except DocumentAccessError:
 
+        record_security_event("ACCESS_DENIED", "DENIED", target_id=document_id, details=f"Endpoint: {request.endpoint}")
         abort(404)
 
 
@@ -446,6 +478,7 @@ def revoke(document_id, recipient_id):
         )
 
         if removed:
+            record_security_event("ACCESS_REVOKED", "SUCCESS", target_id=document_id, details=f"Recipient ID: {recipient_id}")
 
             flash(
                 "Document access revoked successfully.",
@@ -454,10 +487,12 @@ def revoke(document_id, recipient_id):
 
         else:
 
+            record_security_event("ACCESS_REVOKED", "FAILED", target_id=document_id, details="No matching permission.")
             flash("No matching permission found.", "error")
 
     except DocumentAccessError:
 
+        record_security_event("ACCESS_DENIED", "DENIED", target_id=document_id, details=f"Endpoint: {request.endpoint}")
         abort(404)
 
     return redirect(
@@ -491,6 +526,7 @@ def update(document_id):
         connection.close()
 
     if not allowed:
+        record_security_event("ACCESS_DENIED", "DENIED", target_id=document_id, details=f"Endpoint: {request.endpoint}")
         abort(404)
 
     if request.method == "POST":
@@ -503,6 +539,7 @@ def update(document_id):
                 request.files.get("document")
             )
 
+            record_security_event("DOCUMENT_UPDATE", "SUCCESS", target_id=document_id, details=f"Version: {version}")
             flash(
                 f"Document updated to version {version}.",
                 "success"
@@ -512,10 +549,11 @@ def update(document_id):
 
         except DocumentAccessError:
 
+            record_security_event("ACCESS_DENIED", "DENIED", target_id=document_id, details=f"Endpoint: {request.endpoint}")
             abort(404)
 
         except ValueError as error:
-
+            record_security_event("DOCUMENT_UPDATE", "FAILED", target_id=document_id, details="File validation rejected.")
             flash(str(error), "error")
 
     return render_template(
@@ -541,7 +579,7 @@ def record_security_event(
             outcome=outcome,
             actor_id=user["id"] if user else None,
             actor_username=user["username"] if user else None,
-            target_id=target_id,
+            target_id=str(target_id) if target_id is not None else None,
             ip_address=request.remote_addr,
             details=details
         )
@@ -554,12 +592,25 @@ def record_security_event(
         return False
 
 
+@app.errorhandler(CSRFError)
+def csrf_failure(error):
+    record_security_event("CSRF_VALIDATION_FAILED", "DENIED", details="Invalid CSRF token.")
+    return "Invalid or expired security token.", 400
+
+
+@app.errorhandler(500)
+def internal_failure(error):
+    record_security_event("APPLICATION_ERROR", "FAILED", details=f"Endpoint: {request.endpoint}")
+    return "Internal server error.", 500
+
+
 def admin_required(function):
 
     @wraps(function)
     def decorated_function(*args, **kwargs):
 
         if not g.user:
+            record_security_event("ADMIN_ACCESS", "DENIED", details="Authentication required.")
             return redirect(url_for("login"))
 
         if not is_admin(g.user):
@@ -600,6 +651,7 @@ def admin_user_status(user_id):
     status = request.form.get("active")
 
     if status not in ("0", "1"):
+        record_security_event("USER_STATUS_CHANGE", "DENIED", target_id=user_id, details="Invalid status.")
         abort(400)
 
     active = int(status)
@@ -631,7 +683,7 @@ def admin_user_status(user_id):
             )
 
     except AdminAccessError:
-
+        record_security_event("USER_STATUS_CHANGE", "DENIED", target_id=user_id)
         abort(403)
 
     except ValueError as error:

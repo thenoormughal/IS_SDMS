@@ -1,4 +1,3 @@
-
 from database.connection import get_db_connection
 from services.documents import DocumentAccessError
 
@@ -28,7 +27,7 @@ def require_owner(cursor, document_id, owner_id):
     return document
 
 
-def share_document(document_id, owner_id, email, role):
+def share_document(document_id, owner_id, email, role, *, return_details=False):
 
     if role not in ALLOWED_ROLES:
         raise ValueError("Invalid permission role.")
@@ -69,7 +68,7 @@ def share_document(document_id, owner_id, email, role):
 
             cursor.execute(
                 """
-                SELECT id
+                SELECT id, permission_role
                 FROM document_permissions
                 WHERE document_id = %s AND user_id = %s
                 """,
@@ -113,6 +112,16 @@ def share_document(document_id, owner_id, email, role):
 
         connection.commit()
 
+        if return_details:
+            previous = existing["permission_role"] if existing else None
+            return {
+                "username": recipient["username"],
+                "recipient_id": recipient["id"],
+                "previous_role": previous,
+                "action": ("ACCESS_GRANTED" if not existing else
+                           "PERMISSION_CHANGED" if previous != role else
+                           "PERMISSION_REAFFIRMED")
+            }
         return recipient["username"]
 
     except Exception:
