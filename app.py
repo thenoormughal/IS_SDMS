@@ -18,6 +18,19 @@ from services.sharing import (
     get_shared_users,
     revoke_access
 )
+from services.admin import (
+    is_admin,
+    get_admin_statistics,
+    get_users,
+    set_user_status,
+    AdminAccessError
+)
+
+from services.audit import (
+    log_event,
+    verify_audit_chain,
+    get_audit_logs
+)
 
 from services.documents import update_document
 from services.permissions import has_permission
@@ -509,6 +522,141 @@ def update(document_id):
         "update_document.html",
         document_id=document_id,
         user=g.user
+    )
+
+
+def record_security_event(
+    action,
+    outcome,
+    target_id=None,
+    details=None
+):
+
+    user = getattr(g, "user", None)
+
+    try:
+
+        log_event(
+            action=action,
+            outcome=outcome,
+            actor_id=user["id"] if user else None,
+            actor_username=user["username"] if user else None,
+            target_id=target_id,
+            ip_address=request.remote_addr,
+            details=details
+        )
+
+        return True
+
+    except Exception:
+
+        app.logger.exception("Security audit logging failed.")
+        return False
+
+
+def admin_required(function):
+
+    @wraps(function)
+    def decorated_function(*args, **kwargs):
+
+        if not g.user:
+            return redirect(url_for("login"))
+
+        if not is_admin(g.user):
+
+            record_security_event(
+                "ADMIN_ACCESS",
+                "DENIED",
+                details="Non-administrator attempted admin access."
+            )
+
+            abort(403)
+
+        return function(*args, **kwargs)
+
+    return decorated_function
+
+
+@app.route("/admin")
+@admin_required
+def admin_dashboard():
+
+    return render_template(
+        "admin.html",
+        user=g.user,
+        stats=get_admin_statistics(),
+        users=get_users(),
+        integrity=verify_audit_chain()
+    )
+
+
+@app.route(
+    "/admin/users/<int:user_id>/status",
+    methods=["POST"]
+)
+@admin_required
+def admin_user_status(user_id):
+
+    status = request.form.get("active")
+
+    if status not in ("0", "1"):
+        abort(400)
+
+    active = int(status)
+
+    try:
+
+        set_user_status(
+            g.user["id"],
+            user_id,
+            active
+        )
+
+        logged = record_security_event(
+            action=(
+                "USER_ACTIVATED"
+                if active
+                else "USER_DEACTIVATED"
+            ),
+            outcome="SUCCESS",
+            target_id=user_id
+        )
+
+        flash("User account status updated.", "success")
+
+        if not logged:
+            flash(
+                "Warning: security audit logging failed.",
+                "error"
+            )
+
+    except AdminAccessError:
+
+        abort(403)
+
+    except ValueError as error:
+
+        record_security_event(
+            "USER_STATUS_CHANGE",
+            "DENIED",
+            target_id=user_id,
+            details=str(error)
+        )
+
+        flash(str(error), "error")
+
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/audit")
+@admin_required
+def admin_audit():
+
+    return render_template(
+        "audit_logs.html",
+        user=g.user,
+        logs=get_audit_logs(200),
+        integrity=verify_audit_chain()
     )
 
 if __name__ == "__main__":

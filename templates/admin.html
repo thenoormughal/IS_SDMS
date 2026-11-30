@@ -1,0 +1,209 @@
+
+{% extends "base.html" %}
+
+{% block title %}Administrator | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="workspace-page">
+
+    <a class="back-link"
+       href="{{ url_for('dashboard') }}">
+        &larr; Back to workspace
+    </a>
+
+    <span class="eyebrow">ADMINISTRATION CENTER</span>
+
+    <div class="page-heading">
+
+        <div>
+            <h1>Security Administration</h1>
+            <p class="muted">
+                Manage accounts and monitor system security.
+            </p>
+        </div>
+
+        <a class="primary-link"
+           href="{{ url_for('admin_audit') }}">
+            View Audit Logs
+        </a>
+
+    </div>
+
+    <div class="stats-grid">
+
+        {% for label, value in [
+            ("Total Users", stats.total_users),
+            ("Active Users", stats.active_users),
+            ("Inactive Users", stats.inactive_users),
+            ("Encrypted Documents", stats.total_documents),
+            ("Shared Permissions", stats.total_permissions),
+            ("Audit Records", stats.total_audit_logs),
+            ("Denied Attempts", stats.denied_attempts),
+            ("Failed Events", stats.failed_events)
+        ] %}
+
+        <div class="stat-card">
+            <small>{{ label }}</small>
+            <h2>{{ value }}</h2>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        <div class="page-heading">
+
+            <div>
+
+                <h2>Audit Chain Integrity</h2>
+
+                <p class="muted">
+                    {{ integrity.message }}
+                </p>
+
+            </div>
+
+            <span class="{{ 'encrypted-badge' if integrity.valid else 'danger-badge' }}">
+
+                {{ "Verified" if integrity.valid else "Integrity Alert" }}
+
+            </span>
+
+        </div>
+
+        <a class="action-link"
+           href="{{ url_for('admin_dashboard') }}">
+            Recheck Integrity
+        </a>
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        <h2>User Management</h2>
+
+        <p class="muted">
+            Manage account availability and revoke active sessions.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table class="document-table">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for account in users %}
+
+                    <tr>
+
+                        <td>{{ account.id }}</td>
+
+                        <td>{{ account.username }}</td>
+
+                        <td>{{ account.email }}</td>
+
+                        <td>
+                            <span class="role-badge">
+                                {{ account.system_role | title }}
+                            </span>
+                        </td>
+
+                        <td>
+
+                            <span class="{{ 'encrypted-badge' if account.is_active else 'danger-badge' }}">
+
+                                {{ "Active" if account.is_active else "Inactive" }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            {% if account.system_role == "admin" %}
+
+                                <span class="muted">
+                                    Protected Account
+                                </span>
+
+                            {% else %}
+
+                                <form method="POST"
+                                      action="{{ url_for('admin_user_status', user_id=account.id) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                           name="active"
+                                           value="{{ 0 if account.is_active else 1 }}">
+
+                                    <button type="submit"
+                                            class="{{ 'danger-button' if account.is_active else 'success-button' }}">
+
+                                        {{ "Deactivate" if account.is_active else "Activate" }}
+
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        <h2>Administrative Security Policy</h2>
+
+        <div class="security-row">
+            <span>Private document access</span>
+            <strong>Not automatically granted</strong>
+        </div>
+
+        <div class="security-row">
+            <span>Audit modification</span>
+            <strong>Restricted</strong>
+        </div>
+
+        <div class="security-row">
+            <span>Audit authentication</span>
+            <strong>HMAC-SHA256</strong>
+        </div>
+
+        <div class="security-row">
+            <span>Account deactivation</span>
+            <strong>Session revocation</strong>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

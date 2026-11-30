@@ -1,0 +1,150 @@
+
+{% extends "base.html" %}
+
+{% block title %}Security Audit | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="workspace-page">
+
+    <a class="back-link"
+       href="{{ url_for('admin_dashboard') }}">
+        &larr; Back to administration
+    </a>
+
+    <span class="eyebrow">SECURITY MONITORING</span>
+
+    <div class="page-heading">
+
+        <div>
+            <h1>Security Audit Logs</h1>
+            <p class="muted">
+                Tamper-evident system activity records.
+            </p>
+        </div>
+
+        <a class="primary-link"
+           href="{{ url_for('admin_audit') }}">
+            Verify Integrity
+        </a>
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        <h2>Audit Integrity Status</h2>
+
+        <p class="{{ 'integrity-success' if integrity.valid else 'integrity-danger' }}">
+            {{ integrity.message }}
+        </p>
+
+        <p class="muted">
+            Total records:
+            {{ integrity.total_records if integrity.total_records is not none else "Unavailable" }}
+        </p>
+
+    </div>
+
+    <div class="dashboard-panel">
+
+        <h2>Recent Security Events</h2>
+
+        <p class="muted">
+            Latest 200 records — timestamps in UTC.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table class="document-table audit-table">
+
+                <thead>
+
+                    <tr>
+                        <th>ID</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Target</th>
+                        <th>Outcome</th>
+                        <th>IP Address</th>
+                        <th>Timestamp</th>
+                        <th>Details</th>
+                        <th>Hash</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                {% for log in logs %}
+
+                    <tr>
+
+                        <td>{{ log.id }}</td>
+
+                        <td>
+                            {{ log.actor_username or "System / Anonymous" }}
+                        </td>
+
+                        <td>{{ log.action }}</td>
+
+                        <td>{{ log.target_id or "—" }}</td>
+
+                        <td>
+
+                            <span class="{{ 'encrypted-badge' if log.outcome == 'SUCCESS' else 'danger-badge' }}">
+
+                                {{ log.outcome }}
+
+                            </span>
+
+                        </td>
+
+                        <td>{{ log.ip_address or "—" }}</td>
+
+                        <td>{{ log.created_at }}</td>
+
+                        <td>{{ log.details or "—" }}</td>
+
+                        <td>
+
+                            <details>
+
+                                <summary>
+                                    {{ log.current_hash[:12] }}...
+                                </summary>
+
+                                <p class="hash-text">
+                                    Previous: {{ log.prev_hash }}
+                                </p>
+
+                                <p class="hash-text">
+                                    Current: {{ log.current_hash }}
+                                </p>
+
+                            </details>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="9">
+                            No security events recorded.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

@@ -632,3 +632,61 @@ footer {
 
 }
 
+.danger-badge {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.success-button {
+    width: auto;
+    padding: 8px 14px;
+    background: #15803d;
+    color: white;
+    border-radius: 6px;
+    font-size: 12px;
+    margin: 0;
+}
+
+.success-button:hover {
+    background: #166534;
+}
+
+.integrity-success {
+    color: #15803d;
+    font-weight: 600;
+    padding: 16px;
+    background: #f0fdf4;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+
+.integrity-danger {
+    color: #b91c1c;
+    font-weight: 600;
+    padding: 16px;
+    background: #fef2f2;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+
+.audit-table {
+    min-width: 1100px;
+}
+
+.hash-text {
+    font-family: monospace;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    max-width: 250px;
+}
+
+.audit-table summary {
+    cursor: pointer;
+    color: #2563eb;
+}
+

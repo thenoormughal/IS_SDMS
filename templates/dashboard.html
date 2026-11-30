@@ -28,7 +28,19 @@
             Upload Document
         </a>
 
-        <span class="nav-disabled">Activity Logs</span>
+        {% if user.system_role == "admin" %}
+
+    <div class="sidebar-heading">ADMINISTRATION</div>
+
+    <a href="{{ url_for('admin_dashboard') }}">
+        Admin Dashboard
+    </a>
+
+    <a href="{{ url_for('admin_audit') }}">
+        Security Audit Logs
+    </a>
+
+{% endif %}
 
         <div class="sidebar-heading">ACCOUNT</div>
 
