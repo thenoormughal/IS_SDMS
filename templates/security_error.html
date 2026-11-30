@@ -1,0 +1,37 @@
+
+{% extends "base.html" %}
+
+{% block title %}Security Alert | SDMS{% endblock %}
+
+{% block content %}
+
+<section class="security-error-page">
+
+    <div class="security-error-card">
+
+        <div class="security-error-icon">
+            !
+        </div>
+
+        <span class="eyebrow">
+            SDMS SECURITY PROTECTION
+        </span>
+
+        <h1>{{ error_code }}</h1>
+
+        <h2>{{ error_title }}</h2>
+
+        <p class="muted">
+            {{ error_message }}
+        </p>
+
+        <a class="primary-link"
+           href="{{ url_for('index') }}">
+            Return to Workspace
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

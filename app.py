@@ -12,6 +12,10 @@ from flask import (
     send_file,
     abort
 )
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from flask import Request
+from werkzeug.exceptions import HTTPException
 from services.sharing import (
     share_document,
     get_shared_users,
@@ -59,9 +63,29 @@ from services.documents import (
     DocumentIntegrityError
 )
 
+class SecureUploadRequest(Request):
 
+    def _get_file_stream(
+        self,
+        total_content_length,
+        content_type,
+        filename=None,
+        content_length=None
+    ):
+        return io.BytesIO()
 app = Flask(__name__)
 app.config.from_object(Config)
+app.request_class = SecureUploadRequest
+
+app.config["MAX_FORM_MEMORY_SIZE"] = 512 * 1024
+app.config["MAX_FORM_PARTS"] = 20
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    app=app,
+    default_limits=[],
+    storage_uri="memory://"
+)
 
 # Allow multipart overhead while enforcing a
 # strict 10 MiB file limit in validate_file.
@@ -145,6 +169,7 @@ def index():
 
 
 @app.route("/register", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def register():
 
     if g.user:
@@ -191,6 +216,7 @@ def register():
 
 
 @app.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
 
     if g.user:
@@ -711,6 +737,24 @@ def admin_audit():
         integrity=verify_audit_chain()
     )
 
+@app.errorhandler(429)
+def rate_limit_exceeded(error):
+
+    record_security_event(
+        action="RATE_LIMIT_EXCEEDED",
+        outcome="DENIED",
+        details="Request rate limit exceeded."
+    )
+
+    return render_template(
+        "security_error.html",
+        error_code=429,
+        error_title="Too Many Requests",
+        error_message=(
+            "Too many attempts. "
+            "Please wait before trying again."
+        )
+    ), 429
 if __name__ == "__main__":
 
     app.run(

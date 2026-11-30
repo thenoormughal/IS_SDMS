@@ -771,3 +771,50 @@ footer {
     white-space: nowrap;
 }
 
+.security-error-page {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+}
+
+.security-error-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 45px 30px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    text-align: center;
+}
+
+.security-error-icon {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 36px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 25px;
+}
+
+.security-error-card h1 {
+    font-size: 72px;
+    color: #0f172a;
+    margin: 15px 0;
+}
+
+.security-error-card h2 {
+    font-size: 24px;
+    margin-bottom: 15px;
+}
+
+.security-error-card p {
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
