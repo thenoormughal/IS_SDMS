@@ -690,3 +690,84 @@ footer {
     color: #2563eb;
 }
 
+.access-actions {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.access-actions form {
+    margin: 0;
+}
+
+.edit-access {
+    position: relative;
+}
+
+.edit-access-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 10px 15px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+}
+
+.edit-access-button::-webkit-details-marker {
+    display: none;
+}
+
+.edit-access-button:hover {
+    background: #1d4ed8;
+}
+
+.edit-access-form {
+    width: 210px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 12px !important;
+}
+
+.edit-access-form label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.edit-access-form select {
+    width: 100%;
+    margin: 10px 0;
+    padding: 10px;
+    font-size: 13px;
+}
+
+.save-access-button {
+    width: 100%;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 10px;
+    font-size: 13px;
+    border-radius: 6px;
+    margin: 0;
+}
+
+.save-access-button:hover {
+    background: #1d4ed8;
+}
+
+.access-actions .danger-button {
+    width: auto;
+    margin: 0;
+    padding: 10px 15px;
+    white-space: nowrap;
+}
+

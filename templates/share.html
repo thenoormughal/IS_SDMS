@@ -112,6 +112,10 @@
 
         <h2>People with access</h2>
 
+        <p class="muted">
+            Manage existing document permissions or revoke access.
+        </p>
+
         {% if shared_users %}
 
         <div class="table-wrapper">
@@ -119,24 +123,38 @@
             <table class="document-table">
 
                 <thead>
+
                     <tr>
                         <th>Username</th>
                         <th>Email</th>
                         <th>Permission</th>
                         <th>Granted At</th>
-                        <th>Action</th>
+                        <th>Actions</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
 
-                {% for person in shared_users %}
+                    {% for person in shared_users %}
 
                     <tr>
 
-                        <td>{{ person.username }}</td>
+                        <!-- Username -->
 
-                        <td>{{ person.email }}</td>
+                        <td>
+                            <strong>
+                                {{ person.username }}
+                            </strong>
+                        </td>
+
+                        <!-- Email -->
+
+                        <td>
+                            {{ person.email }}
+                        </td>
+
+                        <!-- Current Permission -->
 
                         <td>
                             <span class="role-badge">
@@ -144,29 +162,95 @@
                             </span>
                         </td>
 
-                        <td>{{ person.granted_at }}</td>
+                        <!-- Granted Date -->
+
+                        <td>
+                            {{ person.granted_at.strftime('%d %b %Y, %I:%M %p') if person.granted_at else '—' }}
+                        </td>
+
+                        <!-- Access Management Actions -->
 
                         <td>
 
-                            <form method="POST"
-                                  action="{{ url_for('revoke', document_id=document.id, recipient_id=person.user_id) }}">
+                            <div class="access-actions">
 
-                                <input type="hidden"
-                                       name="csrf_token"
-                                       value="{{ csrf_token() }}">
+                                <!-- Edit Access -->
 
-                                <button type="submit"
-                                        class="danger-button">
-                                    Revoke Access
-                                </button>
+                                <details class="edit-access">
 
-                            </form>
+                                    <summary class="edit-access-button">
+                                        Edit Access
+                                    </summary>
+
+                                    <form method="POST"
+                                          class="edit-access-form"
+                                          action="{{ url_for('share', document_id=document.id) }}">
+
+                                        <input type="hidden"
+                                               name="csrf_token"
+                                               value="{{ csrf_token() }}">
+
+                                        <input type="hidden"
+                                               name="email"
+                                               value="{{ person.email }}">
+
+                                        <label for="role-{{ person.user_id }}">
+                                            Change Permission
+                                        </label>
+
+                                        <select
+                                            id="role-{{ person.user_id }}"
+                                            name="role"
+                                            required>
+
+                                            <option value="viewer"
+                                                {% if person.permission_role == "viewer" %}
+                                                    selected
+                                                {% endif %}>
+                                                Viewer
+                                            </option>
+
+                                            <option value="editor"
+                                                {% if person.permission_role == "editor" %}
+                                                    selected
+                                                {% endif %}>
+                                                Editor
+                                            </option>
+
+                                        </select>
+
+                                        <button type="submit"
+                                                class="save-access-button">
+                                            Save Changes
+                                        </button>
+
+                                    </form>
+
+                                </details>
+
+                                <!-- Revoke Access -->
+
+                                <form method="POST"
+                                      action="{{ url_for('revoke', document_id=document.id, recipient_id=person.user_id) }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <button type="submit"
+                                            class="danger-button">
+                                        Revoke Access
+                                    </button>
+
+                                </form>
+
+                            </div>
 
                         </td>
 
                     </tr>
 
-                {% endfor %}
+                    {% endfor %}
 
                 </tbody>
 
