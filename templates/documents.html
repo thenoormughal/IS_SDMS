@@ -107,41 +107,57 @@
                         </td>
 
                         <td>
+                      
+<div class="document-actions">
 
-                            <div class="document-actions">
+    <a class="action-link"
+       href="{{ url_for('download', document_id=document.id) }}">
+        Download
+    </a>
 
-                                <a class="action-link"
-                                   href="{{ url_for('download', document_id=document.id) }}">
-                                    Download
-                                </a>
+    {% if document.access_role in ["owner", "editor"] %}
 
-                                {% if document.access_role == "owner" %}
+        <a class="action-link"
+           href="{{ url_for('update', document_id=document.id) }}">
+            Update
+        </a>
 
-                                <details class="delete-confirm">
+    {% endif %}
 
-                                    <summary>Delete</summary>
+    {% if document.access_role == "owner" %}
 
-                                    <p>Permanently delete this document?</p>
+        <a class="action-link"
+           href="{{ url_for('share', document_id=document.id) }}">
+            Share
+        </a>
 
-                                    <form method="POST"
-                                          action="{{ url_for('delete', document_id=document.id) }}">
+        <details class="delete-confirm">
 
-                                        <input type="hidden"
-                                               name="csrf_token"
-                                               value="{{ csrf_token() }}">
+            <summary>Delete</summary>
 
-                                        <button type="submit"
-                                                class="danger-button">
-                                            Confirm Delete
-                                        </button>
+            <p>Permanently delete this document?</p>
 
-                                    </form>
+            <form method="POST"
+                  action="{{ url_for('delete', document_id=document.id) }}">
 
-                                </details>
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
 
-                                {% endif %}
+                <button type="submit"
+                        class="danger-button">
+                    Confirm Delete
+                </button>
 
-                            </div>
+            </form>
+
+        </details>
+
+    {% endif %}
+
+</div>
+
+                            
 
                         </td>
 
